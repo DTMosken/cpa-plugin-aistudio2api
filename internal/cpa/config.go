@@ -13,7 +13,7 @@ import (
 
 const (
 	PluginID      = "aistudio2api"
-	PluginVersion = "1.2.16"
+	PluginVersion = "1.3.0"
 	ProviderID    = "aistudio2api"
 )
 
@@ -53,6 +53,8 @@ type PluginConfig struct {
 	BuildChatModels        *bool         `json:"build_chat_models" yaml:"build_chat_models"`
 	HideModels             string        `json:"hide_models" yaml:"hide_models"`
 	GenerateContentAccounts string       `json:"generate_content_accounts" yaml:"generate_content_accounts"`
+	BuildChatProtocol       string        `json:"build_chat_protocol" yaml:"build_chat_protocol"`
+	BuildChatAccounts       string        `json:"build_chat_accounts" yaml:"build_chat_accounts"`
 	ContinuationRewrite    *bool         `json:"continuation_rewrite" yaml:"continuation_rewrite"`
 	ContinuationPrompt     string        `json:"continuation_prompt" yaml:"continuation_prompt"`
 	ReplyTool              *bool         `json:"reply_tool" yaml:"reply_tool"`
@@ -187,6 +189,12 @@ func ParsePluginConfig(raw []byte) (PluginConfig, config.Config, error) {
 			}
 			if pcfg.GenerateContentAccounts == "" {
 				pcfg.GenerateContentAccounts = opt.GenerateContentAccounts
+			}
+			if pcfg.BuildChatProtocol == "" {
+				pcfg.BuildChatProtocol = opt.BuildChatProtocol
+			}
+			if pcfg.BuildChatAccounts == "" {
+				pcfg.BuildChatAccounts = opt.BuildChatAccounts
 			}
 			if pcfg.ContinuationRewrite == nil {
 				pcfg.ContinuationRewrite = opt.ContinuationRewrite
@@ -388,6 +396,21 @@ func ParsePluginConfig(raw []byte) (PluginConfig, config.Config, error) {
 		generateContentAccounts = strings.TrimSpace(os.Getenv("GENERATE_CONTENT_ACCOUNTS"))
 	}
 	cfg.GenerateContentAccounts = generateContentAccounts
+	buildChatProtocol := strings.ToLower(strings.TrimSpace(pcfg.BuildChatProtocol))
+	if buildChatProtocol == "" {
+		buildChatProtocol = strings.ToLower(strings.TrimSpace(os.Getenv("BUILD_CHAT_PROTOCOL")))
+	}
+	switch buildChatProtocol {
+	case config.BuildChatProtocolAgency, config.BuildChatProtocolLegacy:
+		cfg.BuildChatProtocol = buildChatProtocol
+	default:
+		cfg.BuildChatProtocol = config.BuildChatProtocolAuto
+	}
+	buildChatAccounts := strings.TrimSpace(pcfg.BuildChatAccounts)
+	if buildChatAccounts == "" {
+		buildChatAccounts = strings.TrimSpace(os.Getenv("BUILD_CHAT_ACCOUNTS"))
+	}
+	cfg.BuildChatAccounts = buildChatAccounts
 	cfg.ContinuationRewrite = boolOrDefault(pcfg.ContinuationRewrite, true)
 	if strings.TrimSpace(pcfg.ContinuationPrompt) != "" {
 		cfg.ContinuationPrompt = strings.TrimSpace(pcfg.ContinuationPrompt)

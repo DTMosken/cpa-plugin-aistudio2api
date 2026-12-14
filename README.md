@@ -154,6 +154,8 @@ plugins:
 | `max_quota_switches` | `string` | `"off"` | 同一请求因额度耗尽触发换号的最大次数上限（`off` 不限制，`0` 不换号，或正整数） |
 | `hide_models` | `string` | `""` | 不在公开 API 中提供的目录模型 ID（逗号分隔；被隐藏模型不出现在 `/v1/models`，请求返回 404） |
 | `generate_content_accounts` | `string` | `""` | 被 Google 迁移到任务接口（Interactions）的模型仍沿用旧 `GenerateContent` 发送方式的账户 ID（逗号分隔） |
+| `build_chat_protocol` | `enum` | `"auto"` | `-build` 代码助手对话模型的上游协议：`auto`（按账户页面标志自动选择）、`agency`（新版多轮工具流式协议）或 `legacy`（旧版协议） |
+| `build_chat_accounts` | `string` | `""` | 专用于 `-build` 对话模型的账户 ID（逗号分隔；留空时与常规模型共用全部账户） |
 
 ---
 

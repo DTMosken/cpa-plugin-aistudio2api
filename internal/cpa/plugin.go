@@ -431,6 +431,19 @@ func (p *Plugin) registrationPayload() rpcRegistration {
 					Default:     "",
 					Description: "被 Google 迁移到任务接口（Interactions）的模型仍沿用旧 GenerateContent 发送方式的账户 ID（英文逗号分隔）",
 				},
+				{
+					Name:        "build_chat_protocol",
+					Type:        pluginapi.ConfigFieldTypeEnum,
+					Default:     "auto",
+					EnumValues:  []string{"auto", "agency", "legacy"},
+					Description: "-build 写代码助手对话模型使用的上游协议（auto 按账户页面标志自动选择 / agency 新版多轮工具流式协议 / legacy 旧版协议）",
+				},
+				{
+					Name:        "build_chat_accounts",
+					Type:        pluginapi.ConfigFieldTypeString,
+					Default:     "",
+					Description: "专用于 -build 对话模型的账户 ID（英文逗号分隔；留空时与常规模型共用全部账户）",
+				},
 			},
 		},
 		Capabilities: rpcCapabilities{

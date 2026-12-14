@@ -154,6 +154,8 @@ plugins:
 | `max_quota_switches` | `string` | `"off"` | Maximum quota-exhaustion account switches per request (`off` unlimited, `0` disables quota switching, or positive integer) |
 | `hide_models` | `string` | `""` | Comma-separated catalog model IDs hidden from `/v1/models` and rejected with 404 |
 | `generate_content_accounts` | `string` | `""` | Comma-separated account IDs that keep using `GenerateContent` for models migrated by Google to the Interactions task API |
+| `build_chat_protocol` | `enum` | `"auto"` | Upstream protocol for `-build` code-assistant chat models: `auto` (follow account page flag), `agency` (new multi-turn tool-calling streaming protocol), or `legacy` |
+| `build_chat_accounts` | `string` | `""` | Comma-separated account IDs dedicated to `-build` chat models (empty shares all accounts with standard models) |
 
 ---
 

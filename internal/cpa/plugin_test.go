@@ -1670,3 +1670,68 @@ func TestHideModelsGenerateContentAccountsAndVoicesEndpoint(t *testing.T) {
 		t.Fatalf("unexpected filtered assistant media: %+v", filtered)
 	}
 }
+
+func TestBuildChatProtocolAndAccountsAndTranscriptionsEndpoint(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("USERPROFILE", tmpDir)
+
+	raw := []byte("data_dir: \"" + filepath.ToSlash(tmpDir) + "\"\nwaa_backend: spidermonkey\nauto_start: false\nsync_auth_files: false\nbuild_chat_protocol: agency\nbuild_chat_accounts: \"builder@example.com\"\n")
+	p := cpa.NewPlugin(nil)
+	t.Cleanup(func() { _, _ = p.HandleMethod(pluginabi.MethodPluginShutdown, nil) })
+
+	regReq, _ := json.Marshal(map[string]any{"config_yaml": raw, "schema_version": pluginabi.SchemaVersion})
+	regRes, err := p.HandleMethod(pluginabi.MethodPluginRegister, regReq)
+	if err != nil {
+		t.Fatalf("plugin.register failed: %v", err)
+	}
+	rawReg, _ := json.Marshal(regRes)
+	var parsedReg struct {
+		Metadata pluginapi.Metadata `json:"metadata"`
+	}
+	if err := json.Unmarshal(rawReg, &parsedReg); err != nil {
+		t.Fatalf("decode registration: %v", err)
+	}
+	if parsedReg.Metadata.Version != "1.3.0" {
+		t.Fatalf("expected plugin version 1.3.0, got %q", parsedReg.Metadata.Version)
+	}
+	fields := make(map[string]bool, len(parsedReg.Metadata.ConfigFields))
+	for _, f := range parsedReg.Metadata.ConfigFields {
+		fields[f.Name] = true
+	}
+	for _, required := range []string{"build_chat_protocol", "build_chat_accounts"} {
+		if !fields[required] {
+			t.Fatalf("expected ConfigField %q in plugin registration", required)
+		}
+	}
+	if p.Config().BuildChatProtocol != "agency" {
+		t.Fatalf("expected BuildChatProtocol=agency, got %q", p.Config().BuildChatProtocol)
+	}
+	if p.Config().BuildChatAccounts != "builder@example.com" {
+		t.Fatalf("expected BuildChatAccounts=builder@example.com, got %q", p.Config().BuildChatAccounts)
+	}
+
+	rt, err := p.Runtime()
+	if err != nil {
+		t.Fatalf("Runtime() failed: %v", err)
+	}
+
+	// Live reload switching build_chat_protocol to legacy and clearing build_chat_accounts succeeds.
+	reloadReq, _ := json.Marshal(map[string]any{
+		"config_yaml": []byte("data_dir: \"" + filepath.ToSlash(tmpDir) + "\"\nwaa_backend: spidermonkey\nauto_start: false\nsync_auth_files: false\nbuild_chat_protocol: legacy\n"),
+	})
+	if _, err := p.HandleMethod(pluginabi.MethodPluginReconfigure, reloadReq); err != nil {
+		t.Fatalf("plugin.reconfigure failed: %v", err)
+	}
+	if p.Config().BuildChatProtocol != "legacy" {
+		t.Fatalf("expected BuildChatProtocol=legacy after reconfigure, got %q", p.Config().BuildChatProtocol)
+	}
+
+	// /v1/audio/transcriptions is mounted on PublicHandler (invalid empty payload -> non-404).
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "http://aistudio2api.local/v1/audio/transcriptions", strings.NewReader(""))
+	rt.PublicHandler().ServeHTTP(rec, req)
+	if rec.Code == http.StatusNotFound {
+		t.Fatalf("expected /v1/audio/transcriptions to be routed, got 404")
+	}
+}
